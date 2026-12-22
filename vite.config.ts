@@ -58,15 +58,25 @@ export default defineConfig({
   vite: {
     plugins: [
       forceBrowserNodePolyfills(),
-      nodePolyfills({
-        include: ["buffer", "events", "process"],
-        globals: {
-          Buffer: true,
-          global: true,
-          process: true,
-        },
-        protocolImports: true,
-      }),
+      // Browser stand-ins for Node built-ins belong in the browser bundle only.
+      // In the server bundle they would replace the real `process` and stop a
+      // Node server from starting.
+      ...[
+        nodePolyfills({
+          include: ["buffer", "events", "process"],
+          globals: {
+            Buffer: true,
+            global: true,
+            process: true,
+          },
+          protocolImports: true,
+        }),
+      ]
+        .flat()
+        .map((plugin) => ({
+          ...plugin,
+          applyToEnvironment: (environment: { name: string }) => environment.name === "client",
+        })),
     ],
     define: {
       "process.env": "{}",
